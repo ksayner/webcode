@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Образ по Минску</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f4f8;--card:#fff;--ink:#17172b;--mute:#66667f;--a:#5b4bdb;--b:#e2558f;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101019;--card:#1c1c2b;--ink:#f2f2fb;--mute:#a5a5c0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101019;--card:#1c1c2b;--ink:#f2f2fb;--mute:#a5a5c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:16px}
+header{background:linear-gradient(120deg,var(--a),var(--b),var(--a));background-size:250% 100%;animation:flow 9s ease infinite;color:#fff;border-radius:28px;padding:30px 22px}
+h1{font:600 30px/1.15 Unbounded,system-ui,sans-serif;margin:0 0 8px}header p{margin:0}
+h2{font:600 15px Unbounded,system-ui,sans-serif;margin:22px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:14px;padding:10px 14px}
+button{cursor:pointer;transition:transform .2s,border-color .2s}button:active{transform:scale(.95)}
+.on{border-color:var(--a);font-weight:600;transform:translateY(-2px)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0;width:100%}
+#go{width:100%;margin-top:18px;background:var(--a);color:#fff;font-weight:600;padding:15px}#go:disabled{opacity:.5}
+#status{text-align:center;color:var(--mute)}
+.load::before{content:"🧥";display:block;font-size:46px;transform-origin:top;animation:swing 1s ease-in-out infinite alternate}
+article{background:var(--card);border-radius:20px;padding:16px;margin-top:12px;display:flex;gap:14px;animation:in .5s both;overflow-wrap:anywhere}
+.ico{flex:0 0 56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;font-size:28px}
+article div+div{min-width:0}article p{margin:2px 0;color:var(--mute);font-size:14px}
+article strong{display:block}article b{font:600 17px Unbounded,system-ui,sans-serif}a{color:inherit;font-weight:600}
+@keyframes flow{50%{background-position:100% 0}}
+@keyframes swing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Образ по Минску</h1><p>Выбери стиль, а сайт соберёт образ из каталога.</p></header>
+<h2>Стиль</h2><div class="chips" id="styles"></div>
+<h2>Для кого и размеры</h2>
+<div class="row"><select id="who" aria-label="Для кого"><option>Женский</option><option>Мужской</option></select><input id="size" placeholder="Одежда: M" aria-label="Размер одежды"><input id="shoe" placeholder="Обувь: 39" aria-label="Размер обуви"></div>
+<h2>Бюджет на весь образ, BYN</h2>
+<div class="row"><input id="budget" type="number" inputmode="numeric" value="500" aria-label="Бюджет"></div>
+<button id="go">Собрать образ</button>
+<p id="status" role="status"></p>
+<section id="out"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const styles=[['Casual','#2a6fdb','#19a7a0'],['Минимализм','#3d3d4e','#7b7b92'],['Стритвир','#d63a2f','#7a2fd6'],['Old money','#1f5c43','#8a6d2f'],['Классика','#1d2d5c','#6b3552'],['Спорт','#0b7a53','#1769c2']];
+let style=styles[0][0];
+styles.forEach(([n,a,b],i)=>{const el=document.createElement('button');el.textContent=n;if(!i)el.className='on';
+  el.onclick=()=>{style=n;[...$('styles').children].forEach(c=>c.className=c===el?'on':'');document.documentElement.style.setProperty('--a',a);document.documentElement.style.setProperty('--b',b)};
+  $('styles').append(el)});
+const icons={'верх':'👕','низ':'👖','обувь':'👟','верхняя одежда':'🧥','аксессуар':'👜'};
+function el(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function show(data){
+  const items=Array.isArray(data?.items)?data.items:[];
+  let total=0,unknown=0;
+  items.forEach((it,i)=>{
+    const a=el('article','',$('out'));a.style.animationDelay=i*.12+'s';
+    el('div',icons[it.slot]||'🛍️',a).className='ico';
+    const d=el('div','',a);
+    el('strong',it.name||it.slot||'Вещь',d);
+    el('p',`${it.brand||'Бренд не указан'}, магазин: ${it.store||'не указан'}`,d);
+    el('p','Размеры: '+(it.sizes||'уточни в магазине'),d);
+    const price=Number(it.price);
+    if(price>0){total+=price;el('b',price+' BYN',d)}else{unknown++;el('p','Цена не найдена',d)}
+    if(/^https:\/\//.test(it.url)){const p=el('p','',d),l=el('a','Открыть в магазине',p);l.href=it.url;l.target='_blank';l.rel='noopener'}
+  });
+  $('status').textContent=items.length?`Итого: ${total.toFixed(2)} BYN${unknown?' без вещей с неизвестной ценой':''}. ${data.tip||''} Проверь цену и наличие по ссылке.`:'Ничего подходящего не нашлось. Попробуй другой бюджет или стиль.';
+}
+// КАТАЛОГ: замени демо-вещи на настоящие. sizes через пробел, url начинается с https://
+const S='XS S M L XL', F='36 37 38 39 40 41 42 43 44 45';
+const relax='Casual Стритвир Спорт', clean='Casual Минимализм', smart='Old money Классика Минимализм';
+const catalog=[
+ ['верх','Оверсайз-худи',relax,89,S],['верх','Базовый лонгслив',clean,49,S],['верх','Рубашка из хлопка',smart,95,S],
+ ['низ','Брюки-карго',relax,110,S],['низ','Прямые джинсы',clean,99,S],['низ','Брюки со стрелками',smart,129,S],
+ ['обувь','Кроссовки',relax,179,F],['обувь','Кожаные кеды',clean,159,F],['обувь','Лоферы',smart,189,F],
+ ['верхняя одежда','Пуховик',relax,249,S],['верхняя одежда','Лаконичная куртка',clean,219,S],['верхняя одежда','Шерстяное пальто',smart,329,S]
+].map(([slot,name,styles,price,sizes])=>({slot,name,styles,price,sizes,who:'',brand:'Демо-бренд',store:'Демо-магазин',url:''}));
+// who: '' для всех, 'Женский' или 'Мужской'
+
+$('go').onclick=()=>{
+  const size=$('size').value.trim().toUpperCase(),shoe=$('shoe').value.trim(),max=Number($('budget').value)||Infinity;
+  const pools=Object.keys(icons).map(slot=>catalog.filter(c=>{
+    const need=slot==='обувь'?shoe:size;
+    return c.slot===slot&&c.styles.includes(style)&&(!c.who||c.who===$('who').value)&&(!need||c.sizes.split(' ').includes(need));
+  })).filter(p=>p.length);
+  let fit=[];
+  for(const p of pools)fit=fit.length?fit.flatMap(f=>p.map(c=>[...f,c])):p.map(c=>[c]);
+  fit=fit.filter(f=>f.length===4&&f.reduce((t,c)=>t+c.price,0)<=max);
+  $('out').textContent='';
+  show({items:fit[Math.floor(Math.random()*fit.length)]||[],tip:'Демо-данные.'});
+};
+</script>
+</body>
+</html>
